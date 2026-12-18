@@ -67,12 +67,28 @@ class Transmitter:
         return self.status, self.rc
 
 
+def open_output_sink(path: str | None = None):
+    """Open the output sink used by the Worker for status and event lines.
+
+    If path is None or empty, the process stdout is returned. Otherwise the file is
+    opened in binary append mode, so the file only ever grows: consumers that track
+    a byte offset (such as Receptor's ``stdoutfile`` streaming, which follows the
+    file with ``tail -c +N -F``) can resume after a reconnect without duplicating
+    or losing output. The parent directory of path must exist.
+
+    The path defaults to the ANSIBLE_RUNNER_OUTPUT_FILE environment variable.
+    """
+    if not path:
+        return sys.stdout.buffer
+    return open(path, 'ab', buffering=0)
+
+
 class Worker:
     def __init__(self, _input=None, _output=None, keepalive_seconds: float | None = None, **kwargs):
         if _input is None:
             _input = sys.stdin.buffer
         if _output is None:
-            _output = sys.stdout.buffer
+            _output = open_output_sink(os.environ.get('ANSIBLE_RUNNER_OUTPUT_FILE'))
 
         if keepalive_seconds is None:  # if we didn't get an explicit int value, fall back to envvar
             # FIXME: emit/log a warning and silently continue if this value won't parse

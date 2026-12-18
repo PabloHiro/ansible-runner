@@ -63,6 +63,28 @@ Now we can repeat the ``transmit``/``worker``/``process`` example above, but ins
   $ ansible-runner transmit ./demo -p test.yml | receptorctl --socket ./control.sock work submit -f --node primary -p - ansible-runner | ansible-runner process ./demo
 
 
+Worker Output File
+------------------
+
+By default, ``ansible-runner worker`` writes its status and event lines (the
+stream consumed by ``ansible-runner process``) to standard output. When the
+worker runs in a Kubernetes pod managed by Receptor, Receptor captures that
+stream through the Kubernetes pod logs API.
+
+Setting the ``ANSIBLE_RUNNER_OUTPUT_FILE`` environment variable redirects the
+worker's output to a file instead::
+
+  $ ANSIBLE_RUNNER_OUTPUT_FILE=/tmp/stdout.bin ansible-runner worker
+
+The file is opened in binary append mode and written unbuffered, so it only
+ever grows and every line is on disk as soon as it is produced. This makes the
+file safe to follow with a byte-offset-aware consumer. Receptor can stream such
+a file directly by setting ``stdoutfile`` on its ``work-kubernetes`` definition
+to the same path, in which case the worker's output never passes through the
+container's stdout at all. The parent directory of the file must exist; if the
+variable is unset or empty, the worker writes to standard output as before.
+
+
 Cleanup of Resources Used by Jobs
 ---------------------------------
 
